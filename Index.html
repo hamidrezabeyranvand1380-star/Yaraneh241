@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سامانه ملی ارزیابی دهک‌بندی و پایگاه رفاه ایرانیان</title>
+    <link href="https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/styles/font-face.css" rel="stylesheet" type="text/css" />
+    <script type="module" src="firebase.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; background: linear-gradient(145deg, #dde6f5 0%, #eef2fb 60%, #e8ecf8 100%); min-height: 100vh; }
+        .step-enter { animation: stepEnter 0.42s cubic-bezier(0.22,1,0.36,1) both; }
+        @keyframes stepEnter { from{opacity:0;transform:translateX(-16px)} to{opacity:1;transform:translateX(0)} }
+        .f1{animation:fieldIn 0.38s 0.04s both}.f2{animation:fieldIn 0.38s 0.10s both}.f3{animation:fieldIn 0.38s 0.16s both}.f4{animation:fieldIn 0.38s 0.22s both}.f5{animation:fieldIn 0.38s 0.28s both}
+        @keyframes fieldIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+        .cm-circle{stroke-dasharray:166;stroke-dashoffset:166;animation:dash 0.6s cubic-bezier(0.65,0,0.45,1) 0.2s forwards}
+        .cm-check{stroke-dasharray:48;stroke-dashoffset:48;animation:dash 0.3s cubic-bezier(0.65,0,0.45,1) 0.78s forwards}
+        @keyframes dash{to{stroke-dashoffset:0}}
+        .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#3b82f6}
+        .dot:nth-child(1){animation:db 1.1s 0.0s infinite}.dot:nth-child(2){animation:db 1.1s 0.18s infinite}.dot:nth-child(3){animation:db 1.1s 0.36s infinite}
+        @keyframes db{0%,80%,100%{transform:scale(0.6);opacity:0.35}40%{transform:scale(1);opacity:1}}
+        .btn-shine{position:relative;overflow:hidden}
+        .btn-shine::after{content:'';position:absolute;top:-50%;left:-65%;width:38%;height:200%;background:rgba(255,255,255,0.14);transform:skewX(-20deg);transition:left 0.55s}
+        .btn-shine:hover::after{left:115%}
+        input:focus{box-shadow:0 0 0 3px rgba(59,130,246,0.13)}
+        input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+        input[type=number]{-moz-appearance:textfield}
+        @keyframes shimmer{0%{background-position:-200% center}100%{background-position:200% center}}
+        .progress-shimmer{background:linear-gradient(90deg,#3b82f6 0%,#818cf8 45%,#3b82f6 100%);background-size:200% auto;animation:shimmer 2s linear infinite}
+        /* دکمه مخفی نگه‌داری */
+        #secret-trigger{user-select:none;-webkit-user-select:none;position:relative;cursor:default}
+        #secret-trigger .hold-bar{position:absolute;bottom:0;left:0;height:2px;width:0;background:linear-gradient(90deg,#3b82f6,#6366f1);border-radius:1px;transition:none}
+        /* پنل ادمین overlay */
+        .admin-overlay{position:fixed;inset:0;z-index:9999;background:#f1f5f9;overflow-y:auto;font-family:'Vazirmatn',sans-serif}
+        .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);z-index:10000;display:flex;align-items:center;justify-content:center;padding:1rem}
+    </style>
+</head>
+<body class="flex justify-center items-start min-h-screen p-0 sm:p-6 text-slate-800 selection:bg-blue-500 selection:text-white">
+
+<!-- ==================== فرم اصلی ==================== -->
+<div x-data="subsidiesApp()"
+     class="w-full max-w-md bg-white min-h-screen sm:min-h-[860px] sm:rounded-3xl shadow-2xl flex flex-col justify-between relative overflow-hidden border border-white/80">
+
+    <header class="relative bg-gradient-to-br from-blue-950 via-blue-900 to-indigo-950 text-white p-6 shadow-xl overflow-hidden">
+        <div class="absolute inset-0 opacity-[0.06] bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:14px_14px]"></div>
+        <div class="absolute -right-14 -top-14 w-48 h-48 bg-blue-500 rounded-full blur-3xl opacity-20"></div>
+        <div class="absolute -left-10 -bottom-10 w-36 h-36 bg-indigo-400 rounded-full blur-3xl opacity-15"></div>
+        <div class="relative flex flex-col items-center text-center space-y-3">
+            <div class="bg-white/10 p-3.5 rounded-2xl backdrop-blur-md border border-white/20 shadow-inner">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-blue-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-lg font-black tracking-tight text-white leading-snug">سامانه یکپارچه پایگاه اطلاعات رفاه ایرانیان</h1>
+                <p class="text-[11px] text-blue-200/75 mt-1 font-medium tracking-wide">وزارت تعاون، کار و رفاه اجتماعی</p>
+            </div>
+        </div>
+        <div class="mt-4 pt-3 border-t border-white/10 flex justify-center">
+            <div class="bg-white/5 px-4 py-1.5 rounded-full text-[10px] font-medium tracking-wide text-blue-100 flex items-center gap-2 border border-white/10">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shadow-sm shadow-emerald-400"></span>
+                اتصال امن به شبکه ملی تبادل اطلاعات (NIX)
+            </div>
+        </div>
+    </header>
+
+    <!-- اعلان خطا -->
+    <div class="fixed top-4 left-1/2 -translate-x-1/2 w-full max-w-xs z-50 px-4"
+         x-show="errorMessage" x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0 -translate-y-4" x-transition:enter-end="opacity-100 translate-y-0"
+         x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 translate-y-0" x-transition:leave-end="opacity-0 -translate-y-4">
+        <div class="bg-slate-900 text-white border-r-4 border-red-500 p-4 rounded-xl shadow-2xl flex items-start justify-between gap-3">
+            <div class="flex items-start gap-2">
+                <svg class="w-4 h-4 text-red-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                </svg>
+                <span class="text-xs font-semibold leading-relaxed" x-text="errorMessage"></span>
+            </div>
+            <button @click="errorMessage=''" class="text-slate-400 hover:text-white shrink-0 transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <main class="flex-grow p-6 flex flex-col justify-start">
+        <!-- نوار پیشرفت -->
+        <div class="mb-6" x-show="step >= 1 && step <= 4">
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100" x-text="'مرحله ' + step + ' از ۴'"></span>
+                <span class="text-[11px] text-slate-500 font-medium" x-text="stepTitles[step-1]"></span>
+            </div>
+            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden" role="progressbar" :aria-valuenow="step*25" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-shimmer h-2 rounded-full transition-all duration-700 ease-out" :style="'width:' + (step*25) + '%'"></div>
+            </div>
+            <div class="flex justify-between mt-2.5 px-0.5">
+                <template x-for="i in 4" :key="i">
+                    <div class="w-2 h-2 rounded-full transition-all duration-500" :class="i <= step ? 'bg-blue-600 scale-125 shadow shadow-blue-300' : 'bg-slate-200'"></div>
+                </template>
+            </div>
+        </div>
+
+        <!-- مرحله ۰ -->
+        <div x-show="step === 0" class="step-enter space-y-5">
+            <div class="bg-gradient-to-br from-blue-50 to-indigo-50/60 p-4 rounded-2xl border border-blue-100">
+                <p class="text-xs text-slate-600 leading-6 font-medium">به درگاه رسمی ارزیابی شاخص‌های اقتصادی و دهک‌بندی خانوار خوش آمدید. متقاضیان می‌توانند جهت ثبت اطلاعات هویتی یا پیگیری پرونده‌های ثبت‌شده از طریق این پورتال اقدام نمایند.</p>
+            </div>
+            <button @click="changeStep(1)" class="btn-shine w-full bg-gradient-to-l from-blue-700 to-indigo-700 hover:from-blue-800 hover:to-indigo-800 text-white p-4 rounded-2xl font-bold shadow-lg shadow-blue-700/20 flex justify-between items-center transition-all active:scale-[0.98] group">
+                <span class="text-sm">ورود و شروع فرآیند ارزیابی جدید</span>
+                <svg class="w-5 h-5 transform group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/></svg>
+            </button>
+            <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <h3 class="text-xs font-bold text-slate-700 mb-3 flex items-center gap-2">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    پیگیری وضعیت درخواست با کد رهگیری
+                </h3>
+                <div class="space-y-3">
+                    <input id="tracking-input" type="text" x-model="trackingInput" @input="trackingInput=trackingInput.toUpperCase().replace(/[^A-Z0-9\-]/g,'')" placeholder="مثال: IR-4821AB" class="w-full p-3.5 bg-white border border-slate-200 rounded-xl text-center font-mono text-sm focus:outline-none focus:border-blue-500 uppercase tracking-widest focus:ring-2 focus:ring-blue-100 transition-all shadow-sm">
+                    <button @click="processTracking()" class="w-full bg-slate-800 hover:bg-slate-900 text-white p-3.5 rounded-xl text-xs font-bold shadow-md transition-all active:scale-[0.98]">بررسی و استعلام وضعیت پرونده</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- مرحله ۱ -->
+        <div x-show="step === 1" class="step-enter space-y-4">
+            <div class="f1">
+                <label for="fullName" class="block text-xs font-bold text-slate-700 mb-1.5">نام و نام‌خانوادگی سرپرست <span class="text-slate-400 font-normal">(حروف فارسی)</span></label>
+                <input id="fullName" type="text" x-model="formData.fullName" @input="filterFarsi('fullName')" placeholder="مثال: رضا رحمانی" autocomplete="name" class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:bg-white focus:border-blue-500 transition-all font-medium">
+            </div>
+            <div class="f2">
+                <label for="nationalId" class="block text-xs font-bold text-slate-700 mb-1.5">کد ملی سرپرست <span class="text-slate-400 font-normal">(۱۰ رقم)</span></label>
+                <input id="nationalId" type="text" inputmode="numeric" x-model="formData.nationalId" @input="filterNumbers('nationalId',10)" placeholder="کد ملی ۱۰ رقمی بدون خط‌تیره" autocomplete="off" class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-left font-mono focus:outline-none focus:bg-white focus:border-blue-500 transition-all tracking-widest">
+            </div>
+            <div class="f3">
+                <label for="phone" class="block text-xs font-bold text-slate-700 mb-1.5">شماره تلفن همراه <span class="text-slate-400 font-normal">(۱۱ رقم، شروع با ۰۹)</span></label>
+                <input id="phone" type="text" inputmode="numeric" x-model="formData.phone" @input="filterNumbers('phone',11)" placeholder="مثال: 09121234567" autocomplete="tel" class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-left font-mono focus:outline-none focus:bg-white focus:border-blue-500 transition-all tracking-widest">
+            </div>
+            <div class="f4 pt-2">
+                <button @click="validateStep1()" class="btn-shine w-full bg-gradient-to-l from-blue-700 to-indigo-700 hover:from-blue-800 hover:to-indigo-800 text-white p-3.5 rounded-xl font-bold text-sm shadow-lg shadow-blue-700/20 transition-all active:scale-[0.98]">تأیید و گام بعدی</button>
+            </div>
+        </div>
+
+        <!-- مرحله ۲ -->
+        <div x-show="step === 2" class="step-enter space-y-4">
+            <div class="f1">
+                <label for="address" class="block text-xs font-bold text-slate-700 mb-1.5">آدرس پستی محل سکونت خانوار</label>
+                <input id="address" type="text" x-model="formData.address" placeholder="استان، شهر، خیابان، کوچه، پلاک" autocomplete="street-address" class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:bg-white focus:border-blue-500 transition-all font-medium">
+            </div>
+            <div class="f2">
+                <label for="postalCode" class="block text-xs font-bold text-slate-700 mb-1.5">کد پستی <span class="text-slate-400 font-normal">(۱۰ رقم)</span></label>
+                <input id="postalCode" type="text" inputmode="numeric" x-model="formData.postalCode" @input="filterNumbers('postalCode',10)" placeholder="کد پستی روی قبوض ارسالی" autocomplete="postal-code" class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-left font-mono focus:outline-none focus:bg-white focus:border-blue-500 transition-all tracking-widest">
+            </div>
+            <div class="grid grid-cols-2 gap-3 f3">
+                <div>
+                    <label for="plateNumber" class="block text-xs font-bold text-slate-700 mb-1.5">شماره پلاک</label>
+                    <input id="plateNumber" type="text" inputmode="numeric" x-model="formData.plateNumber" @input="filterNumbers('plateNumber',6)" placeholder="شماره پلاک" class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-center font-mono focus:outline-none focus:bg-white focus:border-blue-500 transition-all">
+                </div>
+                <div>
+                    <label for="landline" class="block text-xs font-bold text-slate-700 mb-1.5">تلفن ثابت <span class="text-slate-400 font-normal">(با کد)</span></label>
+                    <input id="landline" type="text" inputmode="numeric" x-model="formData.landline" @input="filterNumbers('landline',11)" placeholder="02112345678" autocomplete="tel" class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-left font-mono focus:outline-none focus:bg-white focus:border-blue-500 transition-all">
+                </div>
+            </div>
+            <div class="flex gap-3 pt-2 f4">
+                <button @click="changeStep(1)" class="w-1/3 bg-slate-100 hover:bg-slate-200 text-slate-700 p-3.5 rounded-xl font-bold text-sm transition-all active:scale-[0.98]">مرحله قبل</button>
+                <button @click="validateStep2()" class="btn-shine w-2/3 bg-gradient-to-l from-blue-700 to-indigo-700 hover:from-blue-800 hover:to-indigo-800 text-white p-3.5 rounded-xl font-bold text-sm shadow-lg shadow-blue-700/20 transition-all active:scale-[0.98]">ثبت و ادامه</button>
+            </div>
+        </div>
+
+        <!-- مرحله ۳ -->
+        <div x-show="step === 3" class="step-enter space-y-4">
+            <div class="f1 bg-amber-50 border border-amber-200 p-3 rounded-xl text-[11px] text-amber-800 leading-6 font-medium flex items-start gap-2" role="note">
+                <svg class="w-4 h-4 mt-0.5 shrink-0 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>بارگذاری تصاویر واضح و خوانا از هر دو طرف کارت ملی هوشمند الزامی است. فرمت‌های JPG، PNG پذیرفته می‌شود.</span>
+            </div>
+            <div class="f2 border-2 border-dashed rounded-2xl p-5 text-center transition-all cursor-pointer relative group" :class="formData.idFrontFile?'border-emerald-400 bg-emerald-50':'border-slate-200 bg-slate-50 hover:border-blue-300'">
+                <span class="block text-xs font-bold text-slate-700 mb-3" id="lbl-idFront">تصویر روی کارت ملی هوشمند</span>
+                <input type="file" aria-labelledby="lbl-idFront" accept="image/*" @change="handleFile($event,'idFront')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                <div class="py-1">
+                    <template x-if="!formData.idFrontFile"><svg class="w-8 h-8 mx-auto mb-2 text-slate-300 group-hover:text-blue-400 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></template>
+                    <template x-if="formData.idFrontFile"><svg class="w-8 h-8 mx-auto mb-2 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></template>
+                    <span class="text-xs font-medium" :class="formData.idFrontFile?'text-emerald-700':'text-slate-500'" x-text="formData.idFrontFile?'انتخاب‌شد: '+formData.idFront:'کلیک کنید تا فایل انتخاب شود'"></span>
+                </div>
+            </div>
+            <div class="f3 border-2 border-dashed rounded-2xl p-5 text-center transition-all cursor-pointer relative group" :class="formData.idBackFile?'border-emerald-400 bg-emerald-50':'border-slate-200 bg-slate-50 hover:border-blue-300'">
+                <span class="block text-xs font-bold text-slate-700 mb-3" id="lbl-idBack">تصویر پشت کارت ملی هوشمند</span>
+                <input type="file" aria-labelledby="lbl-idBack" accept="image/*" @change="handleFile($event,'idBack')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                <div class="py-1">
+                    <template x-if="!formData.idBackFile"><svg class="w-8 h-8 mx-auto mb-2 text-slate-300 group-hover:text-blue-400 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></template>
+                    <template x-if="formData.idBackFile"><svg class="w-8 h-8 mx-auto mb-2 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></template>
+                    <span class="text-xs font-medium" :class="formData.idBackFile?'text-emerald-700':'text-slate-500'" x-text="formData.idBackFile?'انتخاب‌شد: '+formData.idBack:'کلیک کنید تا فایل انتخاب شود'"></span>
+                </div>
+            </div>
+            <div class="flex gap-3 pt-2 f4">
+                <button @click="changeStep(2)" class="w-1/3 bg-slate-100 hover:bg-slate-200 text-slate-700 p-3.5 rounded-xl font-bold text-sm transition-all active:scale-[0.98]">مرحله قبل</button>
+                <button @click="validateStep3()" class="btn-shine w-2/3 bg-gradient-to-l from-blue-700 to-indigo-700 hover:from-blue-800 hover:to-indigo-800 text-white p-3.5 rounded-xl font-bold text-sm shadow-lg shadow-blue-700/20 transition-all active:scale-[0.98]">تأیید مستندات</button>
+            </div>
+        </div>
+
+        <!-- مرحله ۴ -->
+        <div x-show="step === 4" class="step-enter space-y-4">
+            <div class="f1 border-2 border-dashed rounded-2xl p-5 text-center transition-all cursor-pointer relative group" :class="formData.userPhotoFile?'border-emerald-400 bg-emerald-50':'border-slate-200 bg-slate-50 hover:border-blue-300'">
+                <span class="block text-xs font-bold text-slate-700 mb-3" id="lbl-photo">تصویر پرسنلی سرپرست خانوار</span>
+                <input type="file" aria-labelledby="lbl-photo" accept="image/*" @change="handleFile($event,'userPhoto')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                <div class="py-1">
+                    <template x-if="!formData.userPhotoFile"><svg class="w-8 h-8 mx-auto mb-2 text-slate-300 group-hover:text-blue-400 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></template>
+                    <template x-if="formData.userPhotoFile"><svg class="w-8 h-8 mx-auto mb-2 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></template>
+                    <span class="text-xs font-medium" :class="formData.userPhotoFile?'text-emerald-700':'text-slate-500'" x-text="formData.userPhotoFile?'انتخاب‌شد: '+formData.userPhoto:'عکس پرسنلی با زمینه روشن'"></span>
+                </div>
+            </div>
+            <div class="f2 bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+                <div class="flex justify-between items-center">
+                    <label for="captcha-input" class="text-xs font-bold text-slate-700">کد امنیتی را وارد کنید:</label>
+                    <button @click="generateCaptcha()" type="button" class="text-[10px] text-blue-600 hover:text-blue-800 font-bold flex items-center gap-1 transition-colors">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        کد جدید
+                    </button>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-2 flex justify-center">
+                    <canvas id="captcha-canvas" width="230" height="64" aria-hidden="true" class="rounded-lg"></canvas>
+                </div>
+                <input id="captcha-input" type="text" x-model="captchaInput" @input="captchaInput=captchaInput.toUpperCase().replace(/[^A-Z0-9]/g,'').substring(0,6)" placeholder="کد ۶ کاراکتری بالا را وارد کنید" autocomplete="off" class="w-full p-3 bg-white border border-slate-200 rounded-xl text-center font-mono text-sm font-bold focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 shadow-sm tracking-widest uppercase">
+            </div>
+            <div class="flex gap-3 pt-2 f3">
+                <button @click="changeStep(3)" class="w-1/3 bg-slate-100 hover:bg-slate-200 text-slate-700 p-3.5 rounded-xl font-bold text-sm transition-all active:scale-[0.98]">مرحله قبل</button>
+                <button @click="submitAllData()" class="btn-shine w-2/3 bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white p-3.5 rounded-xl font-bold text-sm shadow-lg shadow-emerald-700/20 transition-all active:scale-[0.98]">ثبت قطعی و ارسال</button>
+            </div>
+        </div>
+
+        <!-- لودینگ -->
+        <div x-show="step === 'loading'" class="step-enter flex-grow flex flex-col justify-center items-center space-y-6 py-16 text-center">
+            <div class="relative w-20 h-20" role="status" aria-label="در حال پردازش">
+                <div class="absolute inset-0 border-4 border-blue-100 rounded-full"></div>
+                <div class="absolute inset-0 border-4 border-blue-600 rounded-full border-t-transparent animate-spin"></div>
+                <div class="absolute inset-[6px] border-4 border-indigo-100 rounded-full"></div>
+                <div class="absolute inset-[6px] border-4 border-indigo-500 rounded-full border-b-transparent animate-spin" style="animation-direction:reverse;animation-duration:0.75s;"></div>
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                </div>
+            </div>
+            <div class="space-y-3">
+                <p class="text-sm font-bold text-slate-700">در حال ارسال به پایگاه داده رفاهی</p>
+                <div class="flex justify-center gap-2"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+                <p class="text-[11px] text-slate-400 max-w-xs mx-auto leading-relaxed">اطلاعات شما رمزنگاری شده و به هسته مرکزی پردازش وزارت ارسال می‌گردد</p>
+            </div>
+        </div>
+
+        <!-- موفقیت -->
+        <div x-show="step === 'success'" class="step-enter flex-grow flex flex-col justify-center text-center space-y-5 py-6">
+            <div class="flex justify-center">
+                <svg class="w-16 h-16" viewBox="0 0 52 52" fill="none">
+                    <circle class="cm-circle" cx="26" cy="26" r="25" stroke="#10b981" stroke-width="2"/>
+                    <polyline class="cm-check" points="14,26 22,34 38,18" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <div class="space-y-1">
+                <h2 class="text-base font-bold text-slate-800">درخواست شما با موفقیت ثبت شد</h2>
+                <p class="text-xs text-slate-500 font-medium">اسناد و مدارک شما در سامانه بارگذاری گردید</p>
+            </div>
+            <div class="bg-gradient-to-br from-slate-50 to-blue-50 border border-slate-200 p-5 rounded-2xl max-w-xs w-full mx-auto space-y-3 shadow-sm">
+                <div>
+                    <span class="block text-[10px] text-slate-400 font-bold tracking-widest uppercase mb-1">کد رهگیری اختصاصی پرونده</span>
+                    <span class="block text-2xl font-mono font-black text-blue-900 uppercase tracking-widest" x-text="finalTrackingCode" aria-live="polite"></span>
+                </div>
+                <button @click="copyTrackingCode()" class="w-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 active:scale-[0.98] shadow-sm">
+                    <svg class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+                    <span x-text="copyStatus"></span>
+                </button>
+            </div>
+            <div class="p-4 bg-blue-50 rounded-xl border border-blue-100 text-right text-xs text-slate-600 leading-6">
+                <p class="font-bold text-blue-900 mb-1">مراحل بعدی:</p>
+                اطلاعات خانوار شما وارد فرآیند دهک‌بندی گردید. نتیجه ارزیابی ظرف ۷۲ ساعت از طریق پیامک رسمی به شماره سرپرست اطلاع‌رسانی خواهد شد.
+            </div>
+            <button @click="resetApp()" class="text-xs font-bold text-blue-700 hover:text-blue-950 transition-all underline decoration-1 underline-offset-4">بازگشت به صفحه اصلی سامانه</button>
+        </div>
+    </main>
+
+    <footer class="bg-slate-50/80 border-t border-slate-100 p-5 space-y-3">
+        <div x-show="typeof step === 'number' && step <= 4" class="space-y-2">
+            <h4 class="text-[11px] font-bold text-slate-500 mb-2 flex items-center gap-2">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                سؤالات متداول
+            </h4>
+            <div class="bg-white rounded-xl border border-slate-100 overflow-hidden shadow-sm">
+                <button @click="faqOpen=(faqOpen===1?0:1)" class="w-full p-3.5 text-right text-xs font-bold text-slate-700 flex justify-between items-center hover:bg-slate-50 transition-colors" :aria-expanded="faqOpen===1">
+                    <span>معیارهای سنجش دهک‌بندی یارانه‌ها چیست؟</span>
+                    <svg class="w-3.5 h-3.5 transition-transform duration-300 text-slate-400 shrink-0" :class="faqOpen===1?'rotate-180':''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div x-show="faqOpen===1" x-transition class="p-3.5 text-xs text-slate-600 leading-6 border-t border-slate-100">رتبه‌بندی اقتصادی خانوارها بر اساس تحلیل تراکنش‌های بانکی، مالکیت خودرو، اسناد ملکی ثبت‌شده در سازمان ثبت اسناد، سفرهای خارجی و سایر شاخص‌های رفاهی، به‌صورت خودکار در پایگاه رفاه ایرانیان انجام می‌شود.</div>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-100 overflow-hidden shadow-sm">
+                <button @click="faqOpen=(faqOpen===2?0:2)" class="w-full p-3.5 text-right text-xs font-bold text-slate-700 flex justify-between items-center hover:bg-slate-50 transition-colors" :aria-expanded="faqOpen===2">
+                    <span>الزام ثبت اطلاعات توسط سرپرست قانونی خانوار</span>
+                    <svg class="w-3.5 h-3.5 transition-transform duration-300 text-slate-400 shrink-0" :class="faqOpen===2?'rotate-180':''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div x-show="faqOpen===2" x-transition class="p-3.5 text-xs text-slate-600 leading-6 border-t border-slate-100">تکمیل فرم‌ها صرفاً باید توسط سرپرست قانونی خانوار انجام شود. کد ملی و شماره موبایل وارد‌شده باید با پایگاه‌های داده سازمان ثبت احوال و سامانه شاهکار تطابق کامل داشته باشند.</div>
+            </div>
+        </div>
+
+        <!-- دکمه مخفی: نگه‌داشتن ۳ ثانیه روی متن کپی‌رایت -->
+        <p id="secret-trigger" class="text-[10px] text-slate-400 text-center leading-relaxed select-none">
+            کلیه حقوق این سامانه متعلق به پایگاه اطلاعات رفاه ایرانیان است &nbsp;·&nbsp; ۱۴۰۴
+            <span class="hold-bar" id="hold-progress"></span>
+        </p>
+    </footer>
+</div>
+
+<!-- ==================== پنل ادمین (overlay) ==================== -->
+<div id="admin-overlay" class="admin-overlay" style="display:none" x-data="adminApp()" x-init="init()">
+
+    <!-- صفحه لاگین -->
+    <div x-show="!authed" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 to-blue-950">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-8 space-y-6">
+            <div class="text-center space-y-2">
+                <div class="w-14 h-14 bg-blue-950 rounded-2xl flex items-center justify-center mx-auto">
+                    <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                </div>
+                <h1 class="text-lg font-black text-slate-800">ورود به پنل مدیریت</h1>
+                <p class="text-xs text-slate-400">سامانه رفاه ایرانیان</p>
+            </div>
+            <div class="space-y-3">
+                <input type="text" x-model="username" @keydown.enter="$refs.pw.focus()" placeholder="نام کاربری" autocomplete="off"
+                       class="w-full p-3.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-left font-mono">
+                <input type="password" x-model="password" x-ref="pw" @keydown.enter="login()" placeholder="رمز عبور"
+                       class="w-full p-3.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-left font-mono">
+                <p class="text-xs text-red-500 font-semibold text-center min-h-[1rem]" x-text="loginError"></p>
+                <button @click="login()" class="w-full bg-blue-950 hover:bg-blue-900 text-white p-3.5 rounded-xl font-bold text-sm transition-all active:scale-[0.98]">ورود</button>
+                <button @click="closeAdmin()" class="w-full text-xs text-slate-400 hover:text-slate-600 font-medium transition-colors">بازگشت به فرم</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- داشبورد اصلی -->
+    <div x-show="authed" class="min-h-screen bg-slate-100">
+        <!-- هدر -->
+        <header class="bg-blue-950 text-white px-4 py-3.5 flex justify-between items-center shadow-lg sticky top-0 z-30">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 bg-white/10 rounded-xl flex items-center justify-center">
+                    <svg class="w-5 h-5 text-blue-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                </div>
+                <div>
+                    <h1 class="font-black text-sm">پنل مدیریت</h1>
+                    <p class="text-[10px] text-blue-300">سامانه رفاه ایرانیان</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-xs bg-white/10 px-3 py-1.5 rounded-full font-medium" x-text="submissions.length + ' پرونده'"></span>
+                <button @click="loadData()" :class="loading?'animate-spin':''" class="w-9 h-9 bg-white/10 hover:bg-white/20 rounded-xl flex items-center justify-center transition-all" title="بروزرسانی">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                </button>
+                <button @click="exportCsv()" class="bg-emerald-500 hover:bg-emerald-600 px-3 py-1.5 rounded-lg text-xs font-bold transition-all">CSV</button>
+                <button @click="logout()" class="text-xs text-blue-300 hover:text-white font-medium transition-colors">خروج</button>
+                <button @click="closeAdmin()" class="w-9 h-9 bg-white/10 hover:bg-white/20 rounded-xl flex items-center justify-center transition-all" title="بستن پنل">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- جستجو -->
+        <div class="px-4 py-3 bg-white border-b border-slate-200 sticky top-16 z-20 shadow-sm">
+            <div class="max-w-4xl mx-auto flex gap-2 flex-wrap">
+                <input type="text" x-model="search" placeholder="جستجو: نام، کد ملی، موبایل، کد رهگیری..." class="flex-1 min-w-48 p-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+                <select x-model="sortBy" class="p-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none bg-white">
+                    <option value="newest">جدیدترین</option>
+                    <option value="oldest">قدیمی‌ترین</option>
+                    <option value="name">بر اساس نام</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="max-w-4xl mx-auto p-4 space-y-3">
+            <div x-show="error" class="bg-red-50 border border-red-200 text-red-700 p-4 rounded-2xl text-sm font-medium" x-text="error"></div>
+            <div x-show="loading && !submissions.length" class="text-center py-16 text-slate-400 text-sm">در حال بارگذاری...</div>
+            <div x-show="!loading && !filteredSubmissions.length && !error" class="text-center py-16 text-slate-400">
+                <svg class="w-10 h-10 mx-auto mb-3 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                <p class="text-sm font-medium">هیچ پرونده‌ای یافت نشد</p>
+            </div>
+
+            <template x-for="s in filteredSubmissions" :key="s.id">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="flex flex-wrap justify-between items-center px-4 py-3 bg-slate-50 border-b border-slate-100 gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center font-black text-blue-700 text-sm" x-text="s.fullName.charAt(0)"></div>
+                            <div>
+                                <p class="font-bold text-sm text-slate-800" x-text="s.fullName"></p>
+                                <p class="text-[10px] text-slate-400" x-text="formatDate(s.submittedAt)"></p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="bg-blue-100 text-blue-800 text-[10px] font-black px-2.5 py-1 rounded-full font-mono tracking-widest" x-text="s.trackingCode"></span>
+                            <button @click="viewFiles(s.id)" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                مدارک
+                            </button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 divide-x divide-x-reverse divide-slate-100">
+                        <div class="px-4 py-2.5 border-b border-slate-100 sm:border-b-0">
+                            <p class="text-[10px] text-slate-400 mb-0.5">کد ملی</p>
+                            <p class="font-mono text-xs font-bold text-slate-700" x-text="s.nationalId"></p>
+                        </div>
+                        <div class="px-4 py-2.5 border-b border-slate-100 sm:border-b-0">
+                            <p class="text-[10px] text-slate-400 mb-0.5">موبایل</p>
+                            <p class="font-mono text-xs font-bold text-slate-700" x-text="s.phone"></p>
+                        </div>
+                        <div class="px-4 py-2.5 border-b border-slate-100 sm:border-b-0">
+                            <p class="text-[10px] text-slate-400 mb-0.5">تلفن ثابت</p>
+                            <p class="font-mono text-xs font-bold text-slate-700" x-text="s.landline"></p>
+                        </div>
+                        <div class="px-4 py-2.5 border-b border-slate-100 sm:border-b-0">
+                            <p class="text-[10px] text-slate-400 mb-0.5">کد پستی</p>
+                            <p class="font-mono text-xs font-bold text-slate-700" x-text="s.postalCode"></p>
+                        </div>
+                        <div class="px-4 py-2.5 col-span-2 sm:col-span-3">
+                            <p class="text-[10px] text-slate-400 mb-0.5">آدرس</p>
+                            <p class="text-xs font-medium text-slate-700" x-text="s.address"></p>
+                        </div>
+                        <div class="px-4 py-2.5">
+                            <p class="text-[10px] text-slate-400 mb-0.5">پلاک</p>
+                            <p class="font-mono text-xs font-bold text-slate-700" x-text="s.plateNumber"></p>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <!-- مودال مدارک -->
+    <div x-show="modal.open" class="modal-bg" @click.self="modal.open=false"
+         x-transition:enter="transition duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[88vh] overflow-y-auto">
+            <div class="flex justify-between items-center px-6 py-4 border-b border-slate-100 sticky top-0 bg-white rounded-t-3xl">
+                <h2 class="font-black text-slate-800 text-sm">مدارک پرونده</h2>
+                <button @click="modal.open=false" class="text-slate-400 hover:text-slate-700 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-6 space-y-5">
+                <div x-show="modal.loading" class="text-center py-8 text-slate-400 text-sm">در حال بارگذاری تصاویر...</div>
+                <template x-if="!modal.loading && modal.files">
+                    <div class="space-y-5">
+                        <template x-for="item in [{key:'idFrontBase64',label:'روی کارت ملی'},{key:'idBackBase64',label:'پشت کارت ملی'},{key:'userPhotoBase64',label:'عکس پرسنلی'}]" :key="item.key">
+                            <div x-show="modal.files[item.key]">
+                                <p class="text-xs font-bold text-slate-600 mb-2" x-text="item.label"></p>
+                                <img :src="modal.files[item.key]" class="w-full rounded-xl border border-slate-200 shadow-sm" :alt="item.label">
+                                <a :href="modal.files[item.key]" :download="item.label+'.jpg'" class="mt-2 inline-flex items-center gap-1.5 text-xs text-blue-600 hover:text-blue-800 font-bold">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                    دانلود
+                                </a>
+                            </div>
+                        </template>
+                        <div x-show="!modal.files.idFrontBase64 && !modal.files.idBackBase64 && !modal.files.userPhotoBase64" class="text-center py-6 text-slate-400 text-sm">هیچ مدرکی بارگذاری نشده</div>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ==================== اسکریپت‌ها ==================== -->
+<script>
+/* ──────────────────────────────────────────
+   دکمه مخفی: نگه‌داشتن ۳ ثانیه روی فوتر
+   ────────────────────────────────────────── */
+(function() {
+    const trigger = document.getElementById('secret-trigger');
+    const bar     = document.getElementById('hold-progress');
+    const overlay = document.getElementById('admin-overlay');
+    const HOLD_MS = 3000;
+    let timer = null, start = null, raf = null;
+
+    function startHold(e) {
+        e.preventDefault();
+        start = Date.now();
+        function tick() {
+            const pct = Math.min((Date.now() - start) / HOLD_MS * 100, 100);
+            bar.style.width = pct + '%';
+            if (pct < 100) { raf = requestAnimationFrame(tick); }
+            else { openAdmin(); }
+        }
+        raf = requestAnimationFrame(tick);
+    }
+    function cancelHold() {
+        if (raf) cancelAnimationFrame(raf);
+        bar.style.width = '0';
+        start = null;
+    }
+    function openAdmin() {
+        cancelHold();
+        overlay.style.display = 'block';
+        document.body.style.overflow = 'hidden';
+    }
+
+    trigger.addEventListener('mousedown', startHold);
+    trigger.addEventListener('touchstart', startHold, { passive: false });
+    trigger.addEventListener('mouseup', cancelHold);
+    trigger.addEventListener('mouseleave', cancelHold);
+    trigger.addEventListener('touchend', cancelHold);
+    trigger.addEventListener('touchcancel', cancelHold);
+})();
+
+/* ──────────────────────────────────────────
+   رسم کپچا
+   ────────────────────────────────────────── */
+function drawCaptcha(code) {
+    const canvas = document.getElementById('captcha-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#f0f4ff'); bg.addColorStop(1, '#e8edf8');
+    ctx.fillStyle = bg; ctx.roundRect(0, 0, W, H, 8); ctx.fill();
+    for (let i = 0; i < 10; i++) {
+        ctx.beginPath();
+        ctx.moveTo(Math.random()*W, Math.random()*H);
+        ctx.bezierCurveTo(Math.random()*W, Math.random()*H, Math.random()*W, Math.random()*H, Math.random()*W, Math.random()*H);
+        ctx.strokeStyle = `rgba(${60+Math.random()*60|0},${60+Math.random()*60|0},${150+Math.random()*80|0},0.18)`;
+        ctx.lineWidth = 0.8 + Math.random(); ctx.stroke();
+    }
+    for (let i = 0; i < 50; i++) {
+        ctx.beginPath(); ctx.arc(Math.random()*W, Math.random()*H, Math.random()*1.8, 0, Math.PI*2);
+        ctx.fillStyle = `rgba(${Math.random()*100|0},${Math.random()*100|0},${180+Math.random()*60|0},0.25)`; ctx.fill();
+    }
+    const palette = ['#1e40af','#6d28d9','#b91c1c','#065f46','#92400e','#1e3a5f','#7c2d12'];
+    const charW = W / (code.length + 1);
+    code.split('').forEach((ch, i) => {
+        const size = 20 + Math.random() * 10;
+        ctx.font = `${Math.random()>0.5?'bold italic':'bold'} ${size}px monospace`;
+        ctx.fillStyle = palette[i % palette.length];
+        ctx.save();
+        ctx.translate(charW*(i+0.75)+charW*0.15, H/2+(Math.random()-0.5)*12);
+        ctx.rotate((Math.random()-0.5)*0.45);
+        ctx.fillText(ch, 0, 0); ctx.restore();
+    });
+}
+
+/* ──────────────────────────────────────────
+   منطق فرم اصلی (Alpine)
+   ────────────────────────────────────────── */
+function subsidiesApp() {
+    return {
+        step: 0, faqOpen: 0, errorMessage: '',
+        captchaCode: '', captchaInput: '', trackingInput: '', finalTrackingCode: '',
+        copyStatus: 'کپی کد رهگیری',
+        stepTitles: ['مشخصات هویتی سرپرست','اطلاعات سکونتی و تماس','بارگذاری مستندات','احراز هویت امنیتی'],
+        formData: { fullName:'', nationalId:'', phone:'', address:'', postalCode:'', plateNumber:'', landline:'', idFront:'', idFrontFile:null, idBack:'', idBackFile:null, userPhoto:'', userPhotoFile:null },
+
+        handleFile(event, field) {
+            const file = event.target.files[0]; if (!file) return;
+            this.formData[field] = file.name; this.formData[field+'File'] = file;
+        },
+        filterFarsi(field) { this.formData[field] = this.formData[field].replace(/[^ا-یآبپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی‌ ]/g,''); },
+        filterNumbers(field, max) { this.formData[field] = this.formData[field].replace(/[^0-9]/g,'').substring(0,max); },
+        changeStep(s) { this.step=s; this.errorMessage=''; window.scrollTo({top:0,behavior:'smooth'}); },
+
+        validateNationalId(id) {
+            if (id.length!==10) return false;
+            if (/^(\d)\1{9}$/.test(id)) return false;
+            const d=id.split('').map(Number); let s=0;
+            for(let i=0;i<9;i++) s+=d[i]*(10-i);
+            const r=s%11; return r<2?d[9]===r:d[9]===(11-r);
+        },
+        isJunk(str, minUnique) { if(/^(\d)\1+$/.test(str)) return true; return new Set(str.split('')).size<(minUnique||3); },
+        generateCaptcha() {
+            const pool='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code='';
+            for(let i=0;i<6;i++) code+=pool[Math.floor(Math.random()*pool.length)];
+            this.captchaCode=code; this.captchaInput='';
+            this.$nextTick(()=>drawCaptcha(code));
+        },
+        generateTrackingCode() {
+            const L='ABCDEFGHJKLMNPQRSTUVWXYZ';
+            const r=()=>L[Math.floor(Math.random()*L.length)];
+            const n=()=>Math.floor(Math.random()*10);
+            return `IR-${n()}${n()}${n()}${n()}${r()}${r()}`;
+        },
+        validateStep1() {
+            const d=this.formData;
+            if(!d.fullName.trim()||!d.nationalId||!d.phone) return this.err('تکمیل تمامی فیلدهای مشخصات هویتی الزامی است.');
+            if(!this.validateNationalId(d.nationalId)) return this.err('کد ملی وارد‌شده معتبر نیست. لطفاً کد ملی صحیح خود را وارد کنید.');
+            if(d.phone.length!==11||!d.phone.startsWith('09')) return this.err('شماره موبایل باید ۱۱ رقم بوده و با ۰۹ شروع شود.');
+            if(this.isJunk(d.phone,4)) return this.err('شماره موبایل وارد‌شده معتبر به نظر نمی‌رسد.');
+            this.changeStep(2);
+        },
+        validateStep2() {
+            const d=this.formData;
+            if(!d.address.trim()||!d.postalCode||!d.plateNumber||!d.landline) return this.err('تکمیل تمامی فیلدهای اطلاعات سکونتی الزامی است.');
+            if(d.postalCode.length!==10) return this.err('کد پستی باید دقیقاً ۱۰ رقم باشد.');
+            if(this.isJunk(d.postalCode,3)) return this.err('کد پستی وارد‌شده معتبر نیست.');
+            if(d.landline.length<10||d.landline.length>11) return this.err('تلفن ثابت را همراه با کد استان وارد کنید (۱۰ یا ۱۱ رقم).');
+            if(this.isJunk(d.landline,3)) return this.err('شماره تلفن ثابت وارد‌شده معتبر نیست.');
+            this.changeStep(3);
+        },
+        validateStep3() {
+            if(!this.formData.idFrontFile||!this.formData.idBackFile) return this.err('بارگذاری تصویر هر دو طرف کارت ملی الزامی است.');
+            this.generateCaptcha(); this.changeStep(4);
+        },
+        async submitAllData() {
+            if(!this.formData.userPhotoFile) return this.err('بارگذاری تصویر پرسنلی الزامی است.');
+            if(this.captchaInput.toUpperCase()!==this.captchaCode) { this.err('کد امنیتی اشتباه است. لطفاً مجدداً تلاش کنید.'); this.generateCaptcha(); return; }
+            this.changeStep('loading');
+            this.finalTrackingCode=this.generateTrackingCode();
+            await this.sendToApi(this.finalTrackingCode);
+            this.copyStatus='کپی کد رهگیری'; this.changeStep('success');
+        },
+        async sendToApi(code) {
+            const d=this.formData;
+            const form=new FormData();
+            form.append('trackingCode',code); form.append('fullName',d.fullName);
+            form.append('nationalId',d.nationalId); form.append('phone',d.phone);
+            form.append('address',d.address); form.append('postalCode',d.postalCode);
+            form.append('plateNumber',d.plateNumber); form.append('landline',d.landline);
+            if(d.idFrontFile)   form.append('idFront',d.idFrontFile,d.idFrontFile.name);
+            if(d.idBackFile)    form.append('idBack',d.idBackFile,d.idBackFile.name);
+            if(d.userPhotoFile) form.append('userPhoto',d.userPhotoFile,d.userPhotoFile.name);
+            try {
+                const { db, collection, addDoc, serverTimestamp } = await import('./firebase.js');
+
+                await addDoc(collection(db, 'submissions'), {
+                    ...d,
+                    trackingCode: this.finalTrackingCode || '',
+                    createdAt: serverTimestamp()
+                });
+            } catch(e){ console.warn('submit failed',e); }
+        },
+        copyTrackingCode() {
+            navigator.clipboard.writeText(this.finalTrackingCode).then(()=>{ this.copyStatus='کپی شد ✓'; setTimeout(()=>{this.copyStatus='کپی کد رهگیری';},3000); }).catch(()=>this.err('کپی خودکار ناموفق بود.'));
+        },
+        processTracking() {
+            if(!this.trackingInput.trim()) return this.err('لطفاً کد رهگیری را وارد کنید.');
+            this.changeStep('loading');
+            setTimeout(()=>{ this.trackingInput=''; this.changeStep(0); this.err('نتیجه استعلام از طریق پیامک به شماره سرپرست ارسال خواهد شد.'); },2000);
+        },
+        err(msg) { this.errorMessage=msg; window.scrollTo({top:0,behavior:'smooth'}); setTimeout(()=>{this.errorMessage='';},5000); },
+        resetApp() {
+            this.formData={fullName:'',nationalId:'',phone:'',address:'',postalCode:'',plateNumber:'',landline:'',idFront:'',idFrontFile:null,idBack:'',idBackFile:null,userPhoto:'',userPhotoFile:null};
+            this.captchaInput=''; this.trackingInput=''; this.changeStep(0);
+        }
+    };
+}
+
+/* ──────────────────────────────────────────
+   منطق پنل ادمین (Alpine)
+   ────────────────────────────────────────── */
+function adminApp() {
+    const ADMIN_USER = 'admin';
+    const ADMIN_PASS = 'iran12345';
+
+    return {
+        authed: false, username: '', password: '', loginError: '',
+        submissions: [], search: '', sortBy: 'newest',
+        loading: false, error: '',
+        modal: { open: false, loading: false, files: null },
+
+        init() {
+            const saved = sessionStorage.getItem('admin_authed');
+            if (saved === '1') { this.authed = true; this.loadData(); }
+        },
+        login() {
+            this.loginError = '';
+            if (this.username.trim() !== ADMIN_USER || this.password !== ADMIN_PASS) {
+                this.loginError = 'نام کاربری یا رمز عبور اشتباه است';
+                this.password = '';
+                return;
+            }
+            sessionStorage.setItem('admin_authed', '1');
+            this.authed = true;
+            this.loadData();
+        },
+        logout() {
+            sessionStorage.removeItem('admin_authed');
+            this.authed = false;
+            this.submissions = [];
+            this.username = ''; this.password = '';
+        },
+        closeAdmin() {
+            document.getElementById('admin-overlay').style.display = 'none';
+            document.body.style.overflow = '';
+        },
+        async loadData() {
+            this.loading = true; this.error = '';
+            try {
+                const { db, collection, getDocs } = await import('./firebase.js');
+
+                const querySnapshot = await getDocs(collection(db, 'submissions'));
+
+                this.submissions = querySnapshot.docs.map(doc => ({
+                    id: doc.id,
+                    ...doc.data()
+                }));
+            } catch(e) { this.error = 'خطا در اتصال به سرور'; }
+            this.loading = false;
+        },
+        async viewFiles(id) {
+            this.modal = { open: true, loading: true, files: null };
+            try {
+                const res = await fetch(API_BASE + '/admin/submission/' + id + '/files', {
+                    headers: { 'x-admin-token': ADMIN_PASS }
+                });
+                const json = await res.json();
+                this.modal.files = json.ok ? json.data : {};
+            } catch(e) { this.modal.files = {}; }
+            this.modal.loading = false;
+        },
+        formatDate(iso) {
+            if (!iso) return '';
+            return new Date(iso).toLocaleDateString('fa-IR', { year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit' });
+        },
+        get filteredSubmissions() {
+            let list = [...this.submissions];
+            const q = this.search.trim().toLowerCase();
+            if (q) list = list.filter(s => (s.fullName||'').toLowerCase().includes(q) || (s.nationalId||'').includes(q) || (s.phone||'').includes(q) || (s.trackingCode||'').toLowerCase().includes(q) || (s.address||'').includes(q));
+            if (this.sortBy === 'oldest') list.reverse();
+            else if (this.sortBy === 'name') list.sort((a,b) => (a.fullName||'').localeCompare(b.fullName||'', 'fa'));
+            return list;
+        },
+        exportCsv() {
+            const rows = this.filteredSubmissions;
+            if (!rows.length) return;
+            const h = ['شماره','کد رهگیری','نام','کد ملی','موبایل','آدرس','کد پستی','پلاک','تلفن ثابت','تاریخ ثبت'];
+            const lines = [h.join(',')];
+            rows.forEach(s => lines.push([s.id,s.trackingCode,`"${s.fullName}"`,s.nationalId,s.phone,`"${s.address}"`,s.postalCode,s.plateNumber,s.landline,new Date(s.submittedAt).toISOString()].join(',')));
+            const blob = new Blob(['\uFEFF'+lines.join('\n')], {type:'text/csv;charset=utf-8;'});
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'submissions.csv'; a.click();
+        }
+    };
+}
+</script>
+</body>
+</html>
